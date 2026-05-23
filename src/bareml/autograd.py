@@ -95,6 +95,62 @@ class Value:
         result._backward = _backward
         return result
 
+    def exp(self) -> Value:
+        """Apply the exponential; d(exp(a))/da = exp(a)."""
+        result = Value(math.exp(self.data), (self,), "exp")
+
+        def _backward() -> None:
+            self.grad += result.data * result.grad
+
+        result._backward = _backward
+        return result
+
+    def log(self) -> Value:
+        """Apply the natural logarithm; d(log(a))/da = 1/a."""
+        result = Value(math.log(self.data), (self,), "log")
+
+        def _backward() -> None:
+            self.grad += result.grad / self.data
+
+        result._backward = _backward
+        return result
+
+    def tanh(self) -> Value:
+        """Apply hyperbolic tangent; d(tanh(a))/da = 1 - tanh(a)**2."""
+        result = Value(math.tanh(self.data), (self,), "tanh")
+
+        def _backward() -> None:
+            self.grad += (1.0 - result.data**2) * result.grad
+
+        result._backward = _backward
+        return result
+
+    def relu(self) -> Value:
+        """Apply ReLU; its derivative is 1 for a > 0 and 0 otherwise."""
+        result = Value(max(0.0, self.data), (self,), "relu")
+
+        def _backward() -> None:
+            self.grad += float(self.data > 0.0) * result.grad
+
+        result._backward = _backward
+        return result
+
+    def sigmoid(self) -> Value:
+        """Apply sigmoid; d(sigmoid(a))/da = sigmoid(a)*(1-sigmoid(a))."""
+        if self.data >= 0.0:
+            inverse = math.exp(-self.data)
+            value = 1.0 / (1.0 + inverse)
+        else:
+            exponent = math.exp(self.data)
+            value = exponent / (1.0 + exponent)
+        result = Value(value, (self,), "sigmoid")
+
+        def _backward() -> None:
+            self.grad += result.data * (1.0 - result.data) * result.grad
+
+        result._backward = _backward
+        return result
+
     def backward(self) -> None:
         """Apply the chain rule in reverse topological order from this node."""
         ordered: list[Value] = []

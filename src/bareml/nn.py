@@ -138,3 +138,25 @@ class MLP(Module):
             for layer in self.layers
             for parameter in layer.parameters()
         ]
+
+
+def binary_cross_entropy(logits: list[Value], targets: list[float]) -> Value:
+    """Return mean BCE, adding 1e-12 inside sigmoid-probability logarithms."""
+    if not logits or len(logits) != len(targets):
+        raise ValueError("logits and targets must be non-empty and equally sized")
+    losses = []
+    for logit, target in zip(logits, targets):
+        probability = logit.sigmoid()
+        losses.append(
+            -(target * (probability + 1e-12).log())
+            - (1.0 - target) * (1.0 - probability + 1e-12).log()
+        )
+    return sum(losses, start=Value(0.0)) / len(losses)
+
+
+def sgd_step(params: list[Value], lr: float) -> None:
+    """Apply theta <- theta - learning_rate * d(loss)/d(theta)."""
+    if lr <= 0.0:
+        raise ValueError("lr must be positive")
+    for parameter in params:
+        parameter.data -= lr * parameter.grad
